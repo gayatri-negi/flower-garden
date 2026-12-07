@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interactive Blooming Flowers</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: radial-gradient(circle at bottom, #0d1b2a 0%, #02040a 100%);
+      height: 100vh;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, sans-serif;
+      user-select: none;
+      cursor: crosshair;
+    }
+
+    .hint {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 0.95rem;
+      letter-spacing: 0.5px;
+      pointer-events: none;
+      z-index: 10;
+      text-align: center;
+    }
+
+    .controls {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 10;
+    }
+
+    button {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 8px 16px;
+      border-radius: 20px;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: background 0.2s;
+    }
+
+    button:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    /* Flower Container */
+    .flower {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      animation: sway 4s ease-in-out infinite alternate;
+    }
+
+    /* Stem */
+    .stem {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 4px;
+      background: linear-gradient(to bottom, #4ade80, #15803d);
+      border-radius: 4px;
+      transform-origin: bottom center;
+      transform: translateX(-50%) scaleY(0);
+      animation: growStem 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Blossom Head */
+    .head {
+      position: relative;
+      width: 0;
+      height: 0;
+      transform: scale(0);
+      animation: bloomHead 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) 0.4s forwards;
+    }
+
+    /* Individual Petals */
+    .petal {
+      position: absolute;
+      bottom: 0;
+      left: -14px;
+      width: 28px;
+      height: 48px;
+      border-radius: 50% 50% 50% 50% / 70% 70% 30% 30%;
+      transform-origin: bottom center;
+      opacity: 0.9;
+      box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
+    }
+
+    /* Glowing Center */
+    .center {
+      position: absolute;
+      top: -10px;
+      left: -10px;
+      width: 20px;
+      height: 20px;
+      background: radial-gradient(circle, #fef08a 20%, #f59e0b 100%);
+      border-radius: 50%;
+      box-shadow: 0 0 15px #fbbf24;
+      z-index: 2;
+    }
+
+    @keyframes growStem {
+      to {
+        transform: translateX(-50%) scaleY(1);
+      }
+    }
+
+    @keyframes bloomHead {
+      to {
+        transform: scale(1);
+      }
+    }
+
+    @keyframes sway {
+      from { transform: translate(-50%, -50%) rotate(-3deg); }
+      to { transform: translate(-50%, -50%) rotate(3deg); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="hint">Click anywhere or drag to plant glowing flowers</div>
+  <div class="controls">
+    <button id="clearBtn">Clear Garden</button>
+  </div>
+
+  <script>
+    const palettes = [
+      ['#ff758f', '#ff4d6d'], // Pink/Rose
+      ['#c77dff', '#9d4edd'], // Lavender/Purple
+      ['#4cc9f0', '#4361ee'], // Cyan/Blue
+      ['#ffbe0b', '#fb5607'], // Marigold/Orange
+      ['#ffffff', '#e0fbfc']  // White/Ice
+    ];
+
+    let isDrawing = false;
+    let lastSpawn = 0;
+
+    function createFlower(x, y) {
+      const flower = document.createElement('div');
+      flower.className = 'flower';
+      flower.style.left = `${x}px`;
+      flower.style.top = `${y}px`;
+
+      // Randomize scale and color palette
+      const scale = 0.6 + Math.random() * 0.7;
+      const [colorLight, colorDark] = palettes[Math.floor(Math.random() * palettes.length)];
+      const stemHeight = window.innerHeight - y;
+
+      // Create Stem
+      const stem = document.createElement('div');
+      stem.className = 'stem';
+      stem.style.height = `${stemHeight}px`;
+
+      // Create Blossom Head
+      const head = document.createElement('div');
+      head.className = 'head';
+      head.style.scale = scale;
+
+      const petalCount = 6 + Math.floor(Math.random() * 3); // 6 to 8 petals
+      for (let i = 0; i < petalCount; i++) {
+        const petal = document.createElement('div');
+        petal.className = 'petal';
+        const angle = (360 / petalCount) * i;
+        petal.style.transform = `rotate(${angle}deg)`;
+        petal.style.background = `linear-gradient(to top, ${colorDark}, ${colorLight})`;
+        head.appendChild(petal);
+      }
+
+      const center = document.createElement('div');
+      center.className = 'center';
+      head.appendChild(center);
+
+      flower.appendChild(stem);
+      flower.appendChild(head);
+      document.body.appendChild(flower);
+    }
+
+    // Plant on click
+    window.addEventListener('pointerdown', (e) => {
+      if (e.target.tagName === 'BUTTON') return;
+      isDrawing = true;
+      createFlower(e.clientX, e.clientY);
+    });
+
+    // Plant trail on drag (throttled every 120ms)
+    window.addEventListener('pointermove', (e) => {
+      if (!isDrawing) return;
+      const now = Date.now();
+      if (now - lastSpawn > 120) {
+        createFlower(e.clientX, e.clientY);
+        lastSpawn = now;
+      }
+    });
+
+    window.addEventListener('pointerup', () => {
+      isDrawing = false;
+    });
+
+    // Clear all flowers
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      document.querySelectorAll('.flower').forEach(el => el.remove());
+    });
+
+    // Spawn 3 starter flowers on load
+    window.addEventListener('load', () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      createFlower(w * 0.3, h * 0.65);
+      createFlower(w * 0.5, h * 0.55);
+      createFlower(w * 0.7, h * 0.68);
+    });
+  </script>
+</body>
+</html>
